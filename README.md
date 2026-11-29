@@ -91,3 +91,7 @@ pwsh -NoProfile -File tools\test_product.ps1
 - 本專案原始程式碼版權歸原作者 Yusuf Karaaslan 及所有貢獻者所有，採用 [`LICENSE`](LICENSE)（MIT License）。
 - 本 fork 維護資訊請見 [`FORK.md`](FORK.md)、著作權宣告請見 [`NOTICE.md`](NOTICE.md)。
 - 上游版本基準與決策記錄請見 [`docs/UPSTREAM.md`](docs/UPSTREAM.md) 與 [`docs/DECISIONS.md`](docs/DECISIONS.md)。
+
+---
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/SanHsien)
