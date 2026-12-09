@@ -563,3 +563,8 @@ dev_check.ps1 / ci.yml
 同一次安裝若同時要求 `-r requirements.txt -e .`，兩個範圍沒有交集，解析應失敗，並非某份檔案覆蓋另一份；分次安裝也不能把最後裝入的版本當成相容性證據。重查觸發條件與驗收集中記在 `docs/fork/ROADMAP.md`：上游統一版本、鎖檔更新 SDK，或需要從 requirements 安裝完整產品時，先以真實 SDK 驗證 enhancement／agent-client 路徑再統一。
 
 **升級驗證**：`uv pip compile requirements.txt --python-version 3.10` 解析成功（exit 0）；在本工作樹 `.venv` 安裝 certifi 2026.11.20，使用其 CA bundle 建立 `ssl.create_default_context`，載入 113 張 CA 憑證，對 PyPI JSON 端點的 HTTPS 請求回應 200。這是 CA 載入與真實 TLS 連線驗證，不代表完整產品回歸或所有網站的信任鏈都已驗過。
+
+## 2026-12-09：Dependabot 告警處理
+
+- **`ui/`（上游 manifest）**：`overrides` 的 `minimatch` 11.0.1 → 11.0.12、`@isaacs/nonrecursive-glob-match` 1.0.3 → 1.1.0（minimatch 11.0.12 宣告 `^1.1.0`），新增 `cross-spawn` 7.1.2（#嚴重＋高，經開發工具鏈）；`react-router` 鎖檔 7.18.4 → 7.18.7（高，修補版 7.18.5）。驗證：`npm ci`、`npm run lint`、`npm run build`（tsc＋vite）通過；Playwright 端對端測試需要瀏覽器與後端，這次沒跑。
+- **`uv.lock` 的 filelock（27 筆，多為 low、少數 medium）以 tolerable_risk 駁回**：鎖檔有兩個 filelock 條目，Python ≥3.11 解析為 4.4.1（已修），只有 `python_full_version < '3.11'` 標記的條目停在 4.1.0。修補版 4.2.12／4.3.0 起全部要求 Python ≥3.11，專案 `requires-python` 是 `>=3.10`（上游宣告，Python 3.10 已停止維護），所以 3.10 線沒有可升的版本；弱點是鎖檔競態／本機帳號層級的服務阻斷，不涉及遠端輸入。重新評估條件：上游把 `requires-python` 提到 3.11 以上。
