@@ -305,7 +305,7 @@ class TestGetModel:
     @patch.dict(os.environ, {}, clear=True)
     def test_unknown_provider_falls_back_to_anthropic_default(self):
         model = AgentClient.get_model("unknown-provider")
-        assert model == "claude-sonnet-5-5"
+        assert model == "claude-sonnet-5-6"
 
     @patch.dict(os.environ, {"OPENAI_MODEL": "gpt-5"}, clear=True)
     def test_openai_model_env_var(self):
@@ -891,13 +891,14 @@ class TestAgentClientOverrides:
         msg.content = [type("B", (), {"text": "out"})()]
         assert client.call("hi", system="be terse", temperature=0.3) == "out"
         kwargs = client.client.messages.create.call_args.kwargs
-        assert kwargs["model"] == "claude-sonnet-5-5"
+        assert kwargs["model"] == "claude-sonnet-5-6"
         assert kwargs["system"] == "be terse"
         assert "temperature" not in kwargs
 
     @pytest.mark.parametrize(
         ("model", "rejects"),
         [
+            ("claude-sonnet-5-6", True),
             ("claude-sonnet-5-5", True),
             ("claude-haiku-5-5", True),
             ("anthropic.claude-opus-5-5", True),

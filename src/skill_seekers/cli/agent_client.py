@@ -99,7 +99,7 @@ AGENT_PRESETS = {
 
 # Default models per API provider
 DEFAULT_MODELS = {
-    "anthropic": "claude-sonnet-5-5",
+    "anthropic": "claude-sonnet-5-6",
     "moonshot": "moonshot-v1-auto",
     "google": "gemini-2.0-flash",
     "openai": "gpt-4o",
@@ -1252,7 +1252,7 @@ class AgentClient:
             if model:
                 return model
 
-        return DEFAULT_MODELS.get(provider, "claude-sonnet-5-5")
+        return DEFAULT_MODELS.get(provider, "claude-sonnet-5-6")
 
     @staticmethod
     def detect_default_target() -> str:
