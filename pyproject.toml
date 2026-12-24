@@ -466,3 +466,10 @@ dev = [
     "google-cloud-storage>=2.10.0",     # Google Cloud Storage
     "azure-storage-blob>=12.17.0",      # Azure Blob Storage
 ]
+
+[tool.uv]
+# Security floors for the lock file only; published metadata is unchanged.
+# transformers 5.25.0 dropped Python 3.10, so 3.10 stays on the last release that supports it.
+constraint-dependencies = ["transformers>=5.25.0; python_version >= '3.11'"]
+# llama-index-readers-file caps pypdf below 7, but the fixed release is 7.2.0. It only uses PdfReader.
+override-dependencies = ["pypdf>=7.2.0"]

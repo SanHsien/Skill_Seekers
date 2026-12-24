@@ -568,3 +568,14 @@ dev_check.ps1 / ci.yml
 
 - **`ui/`（上游 manifest）**：`overrides` 的 `minimatch` 11.0.1 → 11.0.12、`@isaacs/nonrecursive-glob-match` 1.0.3 → 1.1.0（minimatch 11.0.12 宣告 `^1.1.0`），新增 `cross-spawn` 7.1.2（#嚴重＋高，經開發工具鏈）；`react-router` 鎖檔 7.18.4 → 7.18.7（高，修補版 7.18.5）。驗證：`npm ci`、`npm run lint`、`npm run build`（tsc＋vite）通過；Playwright 端對端測試需要瀏覽器與後端，這次沒跑。
 - **`uv.lock` 的 filelock（27 筆，多為 low、少數 medium）以 tolerable_risk 駁回**：鎖檔有兩個 filelock 條目，Python ≥3.11 解析為 4.4.1（已修），只有 `python_full_version < '3.11'` 標記的條目停在 4.1.0。修補版 4.2.12／4.3.0 起全部要求 Python ≥3.11，專案 `requires-python` 是 `>=3.10`（上游宣告，Python 3.10 已停止維護），所以 3.10 線沒有可升的版本；弱點是鎖檔競態／本機帳號層級的服務阻斷，不涉及遠端輸入。重新評估條件：上游把 `requires-python` 提到 3.11 以上。
+
+## 2026-12-25：pypdf 與 transformers 告警
+
+`pyproject.toml` 新增 `[tool.uv]`，只影響鎖檔，不改發布給使用者的相依宣告：
+
+- `pypdf` 覆寫為 >=7.2.0（鎖定 7.4.2）。`llama-index-readers-file` 0.5.6 宣告 `<7`，但只用到 `PdfReader`；在乾淨環境以 7.4.2 讀取測試 PDF，內容正確。它放寬上限後移除覆寫。
+- `transformers` 在 Python 3.11 以上要求 >=5.25.0（鎖定 5.27.1）。
+
+**延後**：鎖檔裡只給 Python 3.10 用的 `transformers` 5.15.1、`orjson`、`pillow`。修正版已不支援 Python 3.10；要消除告警只能停止支援 3.10，那由上游決定。`orjson` 目前沒有任何修正版。
+
+驗證：`tools\dev_check.ps1` 通過。
