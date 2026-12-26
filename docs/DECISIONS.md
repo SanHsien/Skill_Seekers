@@ -626,3 +626,13 @@ dev_check.ps1 / ci.yml
 
 - #87：網頁檔案路徑先限制在 `DIST_DIR` 之內，再用 `realpath` 複查一次。被標的就是複查那一行，判為誤報。
 - #88～#93：路徑由操作本機介面的人自己指定，工具的用途就是讀那個路徑，接受。別的網站叫不動它：介面只綁 `127.0.0.1`、檢查 `Host`，寫入類請求的 `Origin` 不在清單內就回 403。若介面改成對外開放，這個判斷就不成立。
+
+## 2026-12-26：`orjson`、`transformers` 警示修正
+
+`orjson` 三筆（GHSA-x24x-6cph-g679、GHSA-8w9h-qcf8-jg86、GHSA-xx49-6mph-j9xm）沒有修正版。`langsmith`、`langgraph-sdk` 等上游已改用 `meteorjson`——Trail of Bits 維護的修補版，PyPI 發布證明指向 `trailofbits/meteorjson`，承諾維護到 2027-05-31。
+
+- `langsmith` 0.18.3、`langgraph-sdk` 0.4.17、`pinecone` 11.1.0 已不需要 `orjson`。`chromadb` 1.5.9 還寫著它，用 `[[tool.uv.dependency-metadata]]` 換成 `meteorjson[orjson]`；實際建立資料庫、寫入、查詢都正常。
+- 鎖檔不再涵蓋 Python 3.10（`[tool.uv] environments`）：3.10 已停止維護，`transformers`、Pillow 的修正版都不支援它。`requires-python` 沒改，用 pip 在 3.10 安裝不受影響；CI 用鎖檔的工作都是 3.12。
+- `pillow`（GHSA-rr9w-vmjp-9cg9）沒有修正版，只影響 `ImageMath` 的除法與取餘數；本 repo 沒有使用 `ImageMath`，以「不受影響」關閉警示。
+- `pinecone` 8 → 11 跨主版本：程式用到的 `Pinecone`、`ServerlessSpec`、`create_index`、`Index`、`upsert` 參數都還相容，但沒有連真正的 Pinecone 服務測試。
+- 什麼時候移除替換：`chromadb` 改用 `meteorjson`，或 `orjson` 發布修正版。

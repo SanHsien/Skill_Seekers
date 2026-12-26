@@ -473,8 +473,50 @@ dev = [
 ]
 
 [tool.uv]
+# Python 3.10 reached end of life in 2026-10 and the patched transformers and Pillow releases
+# no longer support it. The lock covers 3.11+, the versions CI installs from it; pip installs
+# on 3.10 still work because the published metadata is unchanged.
+environments = ["python_version >= '3.11'"]
 # Security floors for the lock file only; published metadata is unchanged.
 # transformers 5.25.0 dropped Python 3.10, so 3.10 stays on the last release that supports it.
 constraint-dependencies = ["transformers>=5.25.0; python_version >= '3.11'"]
 # llama-index-readers-file caps pypdf below 7, but the fixed release is 7.2.0. It only uses PdfReader.
 override-dependencies = ["pypdf>=7.2.0"]
+
+# orjson has no fixed release (GHSA-x24x-6cph-g679, GHSA-8w9h-qcf8-jg86, GHSA-xx49-6mph-j9xm).
+# These releases still name it, so the lock gives them meteorjson, the patched drop-in fork by
+# Trail of Bits, through its `orjson` import shim. Lock file only; published metadata is
+# unchanged. Drop an entry once that package depends on meteorjson itself.
+[[tool.uv.dependency-metadata]]
+name = "chromadb"
+version = "1.5.9"
+requires-dist = [
+    'build>=1.0.3',
+    'pydantic>=2.0',
+    'pydantic-settings>=2.0',
+    'pybase64>=1.4.1',
+    'uvicorn[standard]>=0.18.3',
+    'numpy>=1.22.5',
+    'typing-extensions>=4.5.0',
+    'onnxruntime>=1.14.1',
+    'opentelemetry-api>=1.2.0',
+    'opentelemetry-exporter-otlp-proto-grpc>=1.2.0',
+    'opentelemetry-sdk>=1.2.0',
+    'tokenizers>=0.13.2',
+    'pypika>=0.48.9',
+    'tqdm>=4.65.0',
+    'overrides>=7.3.1',
+    'importlib-resources',
+    'graphlib-backport>=1.0.3; python_full_version < "3.9"',
+    'grpcio>=1.58.0',
+    'bcrypt>=4.0.1',
+    'typer>=0.9.0',
+    'kubernetes>=28.1.0',
+    'tenacity>=8.2.3',
+    'pyyaml>=6.0.0',
+    'mmh3>=4.0.1',
+    'meteorjson[orjson]>=3.13.0',
+    'httpx>=0.27.0',
+    'rich>=10.11.0',
+    'jsonschema>=4.19.0',
+]
