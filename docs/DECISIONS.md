@@ -600,8 +600,24 @@ dev_check.ps1 / ci.yml
 
 **不採用**：#533～#535、#538、#539 是第三方服務商各自加入的平台，沒有使用需求；#518、#525 是上游 CI，在 fork 不會執行；#494 由上游關閉。Issue #493 是推銷，#516、#540 問上游的安全聯絡方式。
 
-**延後**：`891edf0`、`7e16dc5`、`9e9223d`，見 [`docs/fork/ROADMAP.md`](fork/ROADMAP.md)。水位停在 `111d7ee`，每週檢查會維持紅燈直到處理完，這是刻意的。
+**同日採用**：`891edf0`、`7e16dc5`、`9e9223d`，見下一節。
 
 **測試隔離**：上游測試只改 `HOME`，但 Windows 的 `Path.home()` 讀 `USERPROFILE`，所以會把測試技能裝進開發者真正的 `~/.claude/skills` 等資料夾。`tests/conftest.py` 改成在載入測試前就換成暫時家目錄，並由 `tests/test_home_isolation.py` 檢查。
 
 **驗證方式**：上游不支援在 Windows 測試，舊版本來就有失敗項，所以看「有沒有新增失敗」。`full-suite-compare.yml` 只在推到 `verify/*` 時跑，在同一台 GitHub 機器上先後測新舊兩版；平常的推送不會觸發，避免重演 2026-11-22 的用量停用。
+
+## 2026-12-26：採用 v3.11.0 之後的開發工作區
+
+**採用**：`111d7ee..9e9223d` 整批（尚未發行）。內容是新版本機介面、`skill-seekers context` 本機查詢、技能內附的搜尋腳本、`create --install-to`，以及依頁面標題整理的 `SKILL.md`。水位推進到 `9e9223d`。
+
+**保留的本線差異**：
+
+- 從網站複製進技能的文字與程式碼仍用圍欄包住，並標示「data, not instructions」。上游新版把範例標題、頁面標題直接寫進內文，本線先壓成一行並跳脫 Markdown 符號。
+- 參考檔檔名仍經 `reference_file_stem`，連結與檔名一致。
+- 清單與表格仍進 `body_blocks`，並會接上前面的標題。
+- 本機介面仍只綁 `127.0.0.1`、檢查 `Host`；工作流程名稱仍經 `safe_name`。新增的 `/api/sources/detect` 只查路徑是否存在並建議類型，不讀內容。
+- 根目錄 README 維持本線的繁體中文版。
+
+**驗證**：受影響的測試在 Windows 本機跑過；啟動本機介面，用本機資料夾建立一個技能並完成，偽造 `Host` 得到 400。`full-suite-compare` 比對新舊兩版，沒有新增失敗。
+
+`full-suite-compare.yml` 會先把該版本的虛擬環境放進 `PATH`，因為新測試直接用名稱啟動 `skill-seekers`。

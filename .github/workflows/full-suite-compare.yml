@@ -60,7 +60,10 @@ jobs:
         run: |
           # main has no throwaway home of its own yet, so keep both runs off the runner profile.
           $env:HOME = $env:USERPROFILE = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/home").FullName
+          $basePath = $env:PATH
           foreach ($tree in "base", "new") {
+            # Some tests start the installed `skill-seekers` commands by name.
+            $env:PATH = "$PWD/$tree/.venv/Scripts;$basePath"
             Push-Location $tree
             & .venv/Scripts/python.exe -m pytest tests -n 4 --dist loadfile --timeout 180 --reruns 3 --reruns-delay 0.1 -q -o addopts="--strict-markers --tb=short" -m "not integration and not e2e and not network and not slow" --junitxml="$env:RUNNER_TEMP/$tree.xml"
             Write-Host "$tree exit code: $LASTEXITCODE"
