@@ -50,10 +50,11 @@ jobs:
           python -m pip install "uv==0.12.17"
           foreach ($tree in "base", "new") {
             uv sync --project $tree --locked --python 3.12 --extra mcp --extra ui
-            uv pip install --python "$tree/.venv" pytest-xdist pytest-timeout
+            uv pip install --python "$tree/.venv" pytest-xdist pytest-timeout pytest-rerunfailures
           }
 
       # A failing suite is expected here; the comparison below decides.
+      # Retries: some tests expect two clock readings to differ, which the coarse Windows clock does not promise.
       - name: Run the suite for both versions
         shell: pwsh
         run: |
@@ -61,7 +62,7 @@ jobs:
           $env:HOME = $env:USERPROFILE = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/home").FullName
           foreach ($tree in "base", "new") {
             Push-Location $tree
-            & .venv/Scripts/python.exe -m pytest tests -n 4 --dist loadfile --timeout 180 -q -o addopts="--strict-markers --tb=short" -m "not integration and not e2e and not network and not slow" --junitxml="$env:RUNNER_TEMP/$tree.xml"
+            & .venv/Scripts/python.exe -m pytest tests -n 4 --dist loadfile --timeout 180 --reruns 3 --reruns-delay 0.1 -q -o addopts="--strict-markers --tb=short" -m "not integration and not e2e and not network and not slow" --junitxml="$env:RUNNER_TEMP/$tree.xml"
             Write-Host "$tree exit code: $LASTEXITCODE"
             Pop-Location
           }

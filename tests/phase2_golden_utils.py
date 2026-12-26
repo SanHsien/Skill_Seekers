@@ -23,7 +23,7 @@ def build_snapshot(converter, build=None):
     snapshot = {}
     for path in sorted(skill_dir.rglob("*")):
         if path.is_file():
-            snapshot[str(path.relative_to(skill_dir))] = path.read_bytes()
+            snapshot[path.relative_to(skill_dir).as_posix()] = path.read_bytes()
     return snapshot
 
 
@@ -45,7 +45,7 @@ def assert_matches_golden(snapshot: dict, name: str):
         f"with: UPDATE_GOLDENS=1 pytest <this test>"
     )
     golden = {
-        str(p.relative_to(golden_dir)): p.read_bytes()
+        p.relative_to(golden_dir).as_posix(): p.read_bytes()
         for p in sorted(golden_dir.rglob("*"))
         if p.is_file()
     }
