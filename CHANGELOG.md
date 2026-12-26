@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Category splits keep their own URL patterns** — `split_config` with the `category` or `router` strategy no longer copies every category's include paths into all sub-configs. The split router and `generate_router` include the paths of every sub-skill, and stay unrestricted if any sub-skill is.
 - Workspace builds now pass converter-specific flags through the shared CLI parser and respect explicit source choices for ambiguous inputs. Previews no longer appear as completed builds in skill history, and jobs with identical skill names use the correct output directory.
 - Local rebuilds retire stale generated references while preserving edited notes. Installation failures keep a completed build available for retry and protect existing copies during replacement.
 - **Claude skill enhancement** — Both the `enhance` command and the standalone `SkillEnhancer` now omit the hardcoded `temperature=0.3` from Claude requests. This fixes an SDK error that surfaced as an empty or truncated enhancement response. Thanks to @Goldloli. ([#495](https://github.com/yusufkaraaslan/Skill_Seekers/pull/495), fixes #480)

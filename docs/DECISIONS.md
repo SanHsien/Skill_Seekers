@@ -636,3 +636,10 @@ dev_check.ps1 / ci.yml
 - `pillow`（GHSA-rr9w-vmjp-9cg9）沒有修正版，只影響 `ImageMath` 的除法與取餘數；本 repo 沒有使用 `ImageMath`，以「不受影響」關閉警示。
 - `pinecone` 8 → 11 跨主版本：程式用到的 `Pinecone`、`ServerlessSpec`、`create_index`、`Index`、`upsert` 參數都還相容，但沒有連真正的 Pinecone 服務測試。
 - 什麼時候移除替換：`chromadb` 改用 `meteorjson`，或 `orjson` 發布修正版。
+
+## 2026-12-26：上游 PR #541、#542
+
+- **#542（採用，上游未合併）**：依分類拆分設定檔時，各分類的網址條件會互相混入。改成各自複製，路由設定取聯集。
+- **#541（採用，上游未合併）**：Jupyter 筆記中程式碼區塊裡的 `# 註解` 會被當成標題。改成先辨認程式碼區塊。
+
+**重審條件**：上游合併時，以上游版本為準。
