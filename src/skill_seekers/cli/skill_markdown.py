@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 from urllib.parse import quote
 
-import yaml
+# yaml is imported where it is used: most callers only split text, and the light
+# maintenance environment (requirements-dev.txt) does not install product dependencies.
 
 
 def split_frontmatter(content: str) -> tuple[str | None, str]:
@@ -20,6 +21,8 @@ def read_frontmatter(content: str) -> dict:
     raw, _body = split_frontmatter(content)
     if not raw:
         return {}
+    import yaml
+
     try:
         fields = yaml.safe_load(raw)
     except yaml.YAMLError:
@@ -34,6 +37,8 @@ def skill_slug(name: str) -> str:
 
 def frontmatter(name: str, description: str, *, extra: dict | None = None, **versions: str) -> str:
     """Quote YAML scalars safely and omit unset version fields."""
+    import yaml
+
     fields: dict = {
         "name": skill_slug(name),
         "description": description[:1024],
