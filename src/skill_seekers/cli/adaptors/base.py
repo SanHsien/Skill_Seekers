@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from skill_seekers.cli.skill_markdown import split_frontmatter
 from skill_seekers.cli.arguments.common import DEFAULT_CHUNK_TOKENS, DEFAULT_CHUNK_OVERLAP_TOKENS
 
 
@@ -329,19 +330,9 @@ class SkillAdaptor(ABC):
         Returns:
             SKILL.md content without YAML frontmatter
         """
-        skill_md_path = skill_dir / "SKILL.md"
-        if not skill_md_path.exists():
-            return ""
-
-        content = skill_md_path.read_text(encoding="utf-8")
-
-        # Strip YAML frontmatter if present
-        if content.startswith("---"):
-            parts = content.split("---", 2)
-            if len(parts) >= 3:
-                return parts[2].strip()
-
-        return content
+        content = self._read_skill_md(skill_dir)
+        header, body = split_frontmatter(content)
+        return body.strip() if header is not None else content
 
     def _extract_quick_reference(self, skill_dir: Path) -> str:
         """

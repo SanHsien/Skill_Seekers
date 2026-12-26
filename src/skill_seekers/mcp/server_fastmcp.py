@@ -877,7 +877,7 @@ async def package_skill(
 
 
 @safe_tool_decorator(
-    description="Upload skill package to target LLM platform API. Requires platform-specific API key. Supports: claude (Anthropic Skills API), gemini (Google Files API), openai (Assistants API). Does NOT support markdown."
+    description="Upload skill package to target LLM platform API. Requires platform-specific API key. Supports: claude (Anthropic Skills API), gemini (Google Files API), openai (Responses API file search). Does NOT support markdown."
 )
 async def upload_skill(
     skill_zip: str,
@@ -1093,7 +1093,7 @@ async def fetch_config(
 
     Args:
         config_name: Name of the config to download (e.g., 'react', 'django', 'godot'). Required for git modes. Omit to list all available configs in API mode.
-        destination: Directory to save the config file (default: 'configs/')
+        destination: Directory inside configs/ to save the config file (default: 'configs/'). Paths that resolve outside configs/ are rejected.
         list_available: List all available configs from the API (only works in API mode, default: false)
         category: Filter configs by category when listing in API mode (e.g., 'web-frameworks', 'game-engines', 'devops')
         git_url: Git repository URL containing configs. If provided, fetches from git instead of API. Supports HTTPS and SSH URLs. Example: 'https://github.com/myorg/configs.git'
@@ -1297,7 +1297,7 @@ async def push_config(
 async def add_marketplace(
     name: str,
     git_url: str,
-    token_env: str = None,
+    token_env: str | None = None,
     branch: str = "main",
     author_name: str = "",
     author_email: str = "",
@@ -1358,8 +1358,8 @@ async def publish_to_marketplace(
     skill_dir: str,
     marketplace: str,
     category: str = "development",
-    skill_name: str = None,
-    description: str = None,
+    skill_name: str | None = None,
+    description: str | None = None,
     create_branch: bool = False,
     force: bool = False,
 ) -> str:

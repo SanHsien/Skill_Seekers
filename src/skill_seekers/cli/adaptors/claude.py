@@ -334,8 +334,10 @@ version: {metadata.version}
             api_key,
             provider="anthropic",
             model=self.config.get("custom_model"),
-            # Newer Claude models (Opus 4.7+, Sonnet 5+) reject a non-default
-            # temperature with a 400, and anthropic>=1.0 drops the argument.
+            # Current Claude models reject a non-default temperature, and the
+            # anthropic SDK from 1.0 on no longer types Messages.create with
+            # that parameter at all, so keep the provider default instead of
+            # sending 0.3 (which raised TypeError before any request was made).
             temperature=None,
         )
 

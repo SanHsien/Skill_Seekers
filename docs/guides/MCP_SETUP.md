@@ -797,7 +797,7 @@ Agent: ✅ Uploaded to Google Gemini
 **Available platforms:**
 - `claude` (default) - ZIP format, Anthropic Skills API
 - `gemini` - tar.gz format, Google Files API
-- `openai` - ZIP format, OpenAI Assistants API + Vector Store
+- `openai` - ZIP format, OpenAI Responses API + Vector Store
 - `markdown` - ZIP format, generic export (no upload)
 
 ---
@@ -1463,9 +1463,9 @@ After successful setup:
 
 - **Issues**: [GitHub Issues](https://github.com/yusufkaraaslan/Skill_Seekers/issues)
 
-- **Agent Detection**: See [agent_detector.py](../src/skill_seekers/mcp/agent_detector.py)
+- **Agent Detection**: See [agent_detector.py](../../src/skill_seekers/mcp/agent_detector.py)
 
-- **Auto-Configuration**: See [setup_mcp.sh](../setup_mcp.sh)
+- **Auto-Configuration**: See [setup_mcp.sh](../../setup_mcp.sh)
 
 ---
 

@@ -31,6 +31,8 @@
 | `.github/workflows/sentence-transformers-security.yml` | 從 `ci.yml` 拆出的 sentence-transformers 安全回歸，只在 `pyproject.toml`／`uv.lock`／該測試變動時跑 |
 | 刪除的上游 workflow | `docker-publish.yml`、`release.yml`、`scheduled-updates.yml`、`vector-db-export.yml`、`test-vector-dbs.yml`、`quality-metrics.yml`：在 fork 被守衛擋下從不執行，卻持續產生 skipped run；GitHub 以用量為由停用本 fork 的 Actions 後刪除，見 docs/DECISIONS.md「2026-11-22：GitHub suspended Actions on this fork」 |
 | `.github/workflows/fork-product-tests.yml`、`tools/fork_product_tests.txt` | Windows 產品測試 job：上游 `tests.yml` 被守衛擋在 fork 外，這個 job 補跑 fork 移植／修改過的 `tests/` 離線子集（清單在 `tools/fork_product_tests.txt`） |
+| `.github/workflows/full-suite-compare.yml` | 只在推到 `verify/*` 分支時跑：新舊兩版各跑一次完整離線測試，只要出現舊版沒有的失敗就變紅 |
+| `tests/conftest.py` 的暫時家目錄 | Windows 的 `Path.home()` 不看 `HOME`，上游測試會把測試技能裝進開發者真正的家目錄 |
 | `.github/workflows/upstream-check.yml` | 每週對上游做未審查 commit、PR、issue 水位檢查 |
 | `.github/workflows/dependency-freshness.yml` | 每月依賴新鮮度檢查 |
 | `.github/workflows/codeql.yml` | CodeQL 安全掃描工作流程（ubuntu；push 只在改到 `.py` 時跑，PR 與每週排程不過濾） |
@@ -42,5 +44,5 @@
 ## 分支與 remote
 
 - `origin/main`：SanHsien 維護線，也是唯一長期分支。
-- `upstream/main`：上游發佈線（release v3.9.1）。
+- `upstream/main`：上游發佈線（本線已採用到 v3.11.0，水位見 `tools/upstream_baseline.json`）。
 - `upstream/development`：上游日常開發線。

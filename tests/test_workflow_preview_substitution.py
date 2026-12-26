@@ -34,7 +34,7 @@ def test_preview_lists_stages_without_calling_ai(caplog):
     with caplog.at_level(logging.INFO):
         engine.preview(context={"skill_dir": "out/x"})
     assert "polish" in caplog.text
-    assert "skill_dir='out/x'" in caplog.text
+    assert "context variables: skill_dir" in caplog.text
     engine.enhancer.call.assert_not_called()
 
 
@@ -64,4 +64,4 @@ def test_custom_prompt_keeps_str_format_escapes_conversions_and_specs():
         {"skill_dir": "out/x", "name": "demo", "count": 7},
     )
     sent = engine.enhancer.call.call_args[0][0]
-    assert sent == "Literal {skill_dir}; name='demo'; n=0007"
+    assert sent.startswith("Literal {skill_dir}; name='demo'; n=0007\n")

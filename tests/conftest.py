@@ -3,11 +3,40 @@ Pytest configuration for tests.
 
 Configures anyio to only use asyncio backend (not trio).
 Checks that the skill_seekers package is installed before running tests.
+Points the home directory at a throwaway folder before any test module is imported.
 """
 
+import json
+import os
+import shutil
 import sys
+import tempfile
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+
+# On Windows, Path.home() reads USERPROFILE and ignores HOME, so tests that patch only
+# HOME installed their fixture skills into the developer's real ~/.claude/skills,
+# ~/.agents/skills and ~/.skill-seekers. Runs at import time because some modules
+# compute their paths from the home directory when they are imported.
+_TEST_HOME = tempfile.mkdtemp(prefix="skill-seekers-test-home-")
+for _name, _sub in {
+    "HOME": "",
+    "USERPROFILE": "",
+    "APPDATA": "AppData/Roaming",
+    "LOCALAPPDATA": "AppData/Local",
+    "XDG_CONFIG_HOME": ".config",
+    "XDG_DATA_HOME": ".local/share",
+}.items():
+    _path = os.path.join(_TEST_HOME, *_sub.split("/")) if _sub else _TEST_HOME
+    os.makedirs(_path, exist_ok=True)
+    os.environ[_name] = _path
+
+
+def pytest_unconfigure(config):  # noqa: ARG001
+    """Remove the throwaway home directory."""
+    shutil.rmtree(_TEST_HOME, ignore_errors=True)
 
 
 def pytest_configure(config):  # noqa: ARG001
@@ -23,6 +52,50 @@ def pytest_configure(config):  # noqa: ARG001
         print("\nOr activate your virtual environment if you already installed it.")
         print("=" * 70 + "\n")
         sys.exit(1)
+
+
+@pytest.fixture
+def anthropic_messages_endpoint():
+    """Serve a local Messages response and record each request path and JSON body."""
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):  # noqa: N802
+            content_length = int(self.headers.get("Content-Length", "0"))
+            request = json.loads(self.rfile.read(content_length))
+            requests.append((self.path, request))
+            body = json.dumps(
+                {
+                    "id": "message-test",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": request["model"],
+                    "content": [{"type": "text", "text": "ok"}],
+                    "stop_reason": "end_turn",
+                    "stop_sequence": None,
+                    "usage": {"input_tokens": 1, "output_tokens": 1},
+                }
+            ).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, _format, *_args):
+            return
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(
+        target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True
+    )
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", requests
+    finally:
+        server.shutdown()
+        thread.join()
+        server.server_close()
 
 
 @pytest.fixture(scope="session")

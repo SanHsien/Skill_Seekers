@@ -9,6 +9,7 @@
 ## 近期：可以直接動手
 | 項目 | 為什麼 | 驗收方式 | 建議執行者 | 證據 |
 | --- | --- | --- | --- | --- |
+| 評估上游 v3.11.0 之後的 `891edf0`、`7e16dc5`、`9e9223d` | 合計約 8,000 行，把本機介面改成開發工作區並新增搜尋與打包指令，還沒發行；會動到本線加過安全限制的本機伺服器 | 讀完差異；本機伺服器仍只綁 loopback、Host 白名單測試通過；`full-suite-compare` 無新增失敗；水位推進 | Claude Opus | docs/DECISIONS.md「2026-12-26」 |
 | 推送 2026-11-22 的 Actions 用量削減後，在 Actions 頁重新啟用並觀察兩週 | GitHub 以用量為由停用本 fork 的 Actions；API 仍顯示 enabled，看不出停用；門檻沒有官方數字 | 維護者在 https://github.com/SanHsien/Skill_Seekers/actions 按 Enable；第一個 push run 只有 `test (windows / py3.10)`、`py3.14` 兩格；之後 14 天每天 `gh run list -R SanHsien/Skill_Seekers -L 5` 都有新 run | 維護者＋Claude Sonnet | docs/DECISIONS.md「2026-11-22：GitHub suspended Actions on this fork」 |
 
 ## 中期：等條件成立再做

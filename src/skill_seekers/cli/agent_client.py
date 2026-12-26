@@ -39,6 +39,7 @@ from skill_seekers.cli.minimax_config import (
     MINIMAX_DEFAULT_MODEL,
     MINIMAX_DEFAULT_PROTOCOL,
     MINIMAX_ENDPOINTS,
+    MINIMAX_IMAGE_MODEL,
     MINIMAX_THINKING_MODES,
     MINIMAX_VIDEO_MAX_BYTES,
     MINIMAX_VIDEO_MODELS,
@@ -62,7 +63,7 @@ AGENT_PRESETS = {
     },
     "codex": {
         "display_name": "OpenAI Codex CLI",
-        "command": ["codex", "exec", "--full-auto", "--skip-git-repo-check", "-"],
+        "command": ["codex", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "-"],
         "version_check": ["codex", "--version"],
         "uses_stdin": True,
         "supports_skip_permissions": False,
@@ -146,6 +147,7 @@ API_PROVIDERS: tuple[dict[str, Any], ...] = (
     {
         "provider": "anthropic",
         "target": "claude",
+        "supports_temperature": False,  # Native Claude no longer accepts sampling parameters.
         "env_vars": ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"),
         "protocol": "anthropic",
         "supports_images": True,
@@ -185,6 +187,10 @@ API_PROVIDERS: tuple[dict[str, Any], ...] = (
         "video_max_bytes": MINIMAX_VIDEO_MAX_BYTES,
         "thinking_modes": MINIMAX_THINKING_MODES,
         "thinking_env": "MINIMAX_THINKING",
+        "thinking_protocols": ("openai", "anthropic"),
+        "model_thinking_modes": {"MiniMax-M3.1-Flash": ("adaptive",)},
+        "media_default_model": MINIMAX_IMAGE_MODEL,
+        "temperature_in_extra_body": True,
     },
 )
 
@@ -581,6 +587,8 @@ class AgentClient:
                 # LOCAL fallback). Raise so the except below routes it correctly.
                 raise ValueError(f"Unknown API provider: {self.provider!r}")
         except ImportError as e:
+            if self._requested_mode == "api":
+                raise RuntimeError(f"{self.provider} SDK is required for API mode: {e}") from e
             logger.info(f"{self.provider} SDK not installed, falling back to LOCAL mode: {e}")
             self.mode = "local"
         except Exception as e:
@@ -683,7 +691,7 @@ class AgentClient:
             )
             return None
         meta = PROVIDER_META.get(self.provider, {})
-        model = self.model or self.get_model(self.provider)
+        model = self.model or self.get_model(self.provider, default=meta.get("media_default_model"))
         video_models = meta.get("video_models")
         if video_models and model.lower() not in {m.lower() for m in video_models}:
             logger.warning(
@@ -755,8 +763,8 @@ class AgentClient:
             output_file: Path for agent to write output (LOCAL mode, some agents)
             cwd: Working directory for LOCAL mode subprocess
             system: Optional system prompt (API mode only)
-            temperature: Optional sampling temperature (API mode only;
-                None = provider default)
+            temperature: Sampling temperature for providers that support it (API mode only).
+                None uses the provider default. Native Claude always omits this parameter.
             thinking: MiniMax reasoning mode (``adaptive`` or ``disabled``).
 
         Returns:
@@ -811,7 +819,9 @@ class AgentClient:
         if not self.client:
             return None
 
-        model = self.model or self.get_model(self.provider)
+        meta = PROVIDER_META.get(self.provider, {})
+        media_default = meta.get("media_default_model") if image or video else None
+        model = self.model or self.get_model(self.provider, default=media_default)
         # Honor the caller's timeout (default 45m / SKILL_SEEKER_ENHANCE_TIMEOUT)
         # instead of a hardcoded 120s that killed large enhancement prompts.
         request_timeout = timeout if timeout is not None else get_default_timeout()
@@ -819,7 +829,21 @@ class AgentClient:
         # Reasoning mode: validated outside the try below so a bad value is a
         # ValueError to the caller, not a swallowed "API call failed".
         thinking_mode = self._resolve_thinking(thinking) if thinking else self.thinking
-        if thinking_mode is not None and self.api_protocol != "openai":
+        model_modes = next(
+            (
+                modes
+                for name, modes in meta.get("model_thinking_modes", {}).items()
+                if name.lower() == model.lower()
+            ),
+            None,
+        )
+        if thinking_mode is not None and model_modes and thinking_mode not in model_modes:
+            raise ValueError(
+                f"Model {model!r} only supports thinking mode(s): {', '.join(model_modes)}"
+            )
+        if thinking_mode is not None and self.api_protocol not in meta.get(
+            "thinking_protocols", ("openai",)
+        ):
             logger.warning(
                 "Thinking mode %r ignored: the %s protocol does not carry it (set %s=openai)",
                 thinking_mode,
@@ -834,14 +858,19 @@ class AgentClient:
         try:
             if self.api_protocol == "anthropic":
                 kwargs: dict[str, Any] = {}
+                if thinking_mode is not None:
+                    kwargs["extra_body"] = {"thinking": {"type": thinking_mode}}
                 if system is not None:
                     kwargs["system"] = system
-                if temperature is not None:
-                    if _claude_rejects_sampling_params(model):
-                        # Claude 5-generation models (and Opus 4.7+) return a
-                        # 400 for a non-default temperature; drop it instead of
-                        # failing the whole enhancement.
-                        logger.debug("temperature not sent: %s rejects sampling params", model)
+                if (
+                    temperature is not None
+                    and meta.get("supports_temperature", True)
+                    and not _claude_rejects_sampling_params(model)
+                ):
+                    if meta.get("temperature_in_extra_body"):
+                        # MiniMax accepts this field even when newer Anthropic
+                        # SDKs omit it from their typed Messages.create options.
+                        kwargs.setdefault("extra_body", {})["temperature"] = temperature
                     else:
                         kwargs["temperature"] = temperature
                 anthropic_content: str | list[dict[str, Any]] = prompt
@@ -1226,12 +1255,12 @@ class AgentClient:
         return None, None
 
     @staticmethod
-    def get_model(provider: str = "anthropic") -> str:
+    def get_model(provider: str = "anthropic", default: str | None = None) -> str:
         """
         Get the model name for a provider.
 
         Checks SKILL_SEEKER_MODEL env var first, then provider-specific env vars,
-        then falls back to defaults.
+        then the supplied media default or the provider's text default.
         """
         # Global override
         global_model = os.environ.get("SKILL_SEEKER_MODEL", "").strip()
@@ -1252,7 +1281,7 @@ class AgentClient:
             if model:
                 return model
 
-        return DEFAULT_MODELS.get(provider, "claude-sonnet-5-6")
+        return default or DEFAULT_MODELS.get(provider, DEFAULT_MODELS["anthropic"])
 
     @staticmethod
     def detect_default_target() -> str:

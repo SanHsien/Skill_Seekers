@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import json
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import MagicMock
 
 import pytest
@@ -18,6 +15,7 @@ from skill_seekers.cli.adaptors import get_adaptor
 from skill_seekers.cli.minimax_config import (
     MINIMAX_DEFAULT_MODEL,
     MINIMAX_ENDPOINTS,
+    MINIMAX_IMAGE_MODEL,
     resolve_minimax_endpoint,
 )
 from skill_seekers.cli.video_models import FrameType
@@ -157,7 +155,7 @@ def test_vision_dispatch_uses_minimax_when_selected(monkeypatch, tmp_path):
     assert text == "print('ok')"
     assert confidence == 0.95
     assert constructor.call_args.kwargs["provider"] == "minimax"
-    assert constructor.call_args.kwargs["model"] == MINIMAX_DEFAULT_MODEL
+    assert constructor.call_args.kwargs["model"] == MINIMAX_IMAGE_MODEL == "MiniMax-M3"
 
 
 def test_minimax_vision_without_key_returns_empty(monkeypatch):
@@ -166,56 +164,21 @@ def test_minimax_vision_without_key_returns_empty(monkeypatch):
     assert _ocr_with_vision("missing.png", FrameType.CODE_EDITOR) == ("", 0.0)
 
 
-def test_anthropic_compatible_base_appends_messages_path(monkeypatch):
+def test_anthropic_compatible_base_appends_messages_path(monkeypatch, anthropic_messages_endpoint):
     pytest.importorskip("anthropic")
-    captured_paths: list[str] = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_POST(self):  # noqa: N802
-            captured_paths.append(self.path)
-            content_length = int(self.headers.get("Content-Length", "0"))
-            self.rfile.read(content_length)
-            body = json.dumps(
-                {
-                    "id": "message-test",
-                    "type": "message",
-                    "role": "assistant",
-                    "model": MINIMAX_DEFAULT_MODEL,
-                    "content": [{"type": "text", "text": "ok"}],
-                    "stop_reason": "end_turn",
-                    "stop_sequence": None,
-                    "usage": {"input_tokens": 1, "output_tokens": 1},
-                }
-            ).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, _format, *_args):
-            return
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        monkeypatch.setenv("MINIMAX_API_PROTOCOL", "anthropic")
-        base_url = f"http://127.0.0.1:{server.server_port}/anthropic"
-        client = AgentClient(
-            mode="api",
-            api_key="unit-test-key",
-            provider="minimax",
-            base_url=base_url,
-            model=MINIMAX_DEFAULT_MODEL,
-        )
-        assert client.call("Reply with ok", timeout=5) == "ok"
-    finally:
-        server.shutdown()
-        thread.join(timeout=5)
-        server.server_close()
-
-    assert captured_paths == ["/anthropic/v1/messages"]
+    base_url, requests = anthropic_messages_endpoint
+    monkeypatch.setenv("MINIMAX_API_PROTOCOL", "anthropic")
+    client = AgentClient(
+        mode="api",
+        api_key="unit-test-key",
+        provider="minimax",
+        base_url=f"{base_url}/anthropic",
+        model=MINIMAX_DEFAULT_MODEL,
+    )
+    assert client.call("Reply with ok", temperature=0.3, timeout=5) == "ok"
+    ((path, body),) = requests
+    assert path == "/anthropic/v1/messages"
+    assert body["temperature"] == 0.3
 
 
 # --- Generalized multimodal provider support (protocol/capability registry) ---
@@ -339,16 +302,17 @@ def test_invalid_thinking_argument_raises_before_any_request(monkeypatch):
     client.client.chat.completions.create.assert_not_called()
 
 
-def test_thinking_is_dropped_with_warning_under_anthropic_protocol(monkeypatch, caplog):
+def test_m3_thinking_is_carried_under_anthropic_protocol(monkeypatch):
     monkeypatch.setenv("MINIMAX_THINKING", "disabled")
     client = _mock_minimax_client(monkeypatch, "anthropic")
+    client.model = "MiniMax-M3"
     response = client.client.messages.create.return_value
     response.stop_reason = "end_turn"
     response.content = [type("Block", (), {"text": "ok"})()]
-    with caplog.at_level("WARNING"):
-        assert client.call("hi") == "ok"
-    assert "Thinking mode 'disabled' ignored" in caplog.text
-    assert "extra_body" not in client.client.messages.create.call_args.kwargs
+    assert client.call("hi") == "ok"
+    assert client.client.messages.create.call_args.kwargs["extra_body"] == {
+        "thinking": {"type": "disabled"}
+    }
 
 
 def test_video_rejected_under_anthropic_protocol_with_clear_reason(monkeypatch, tmp_path, caplog):

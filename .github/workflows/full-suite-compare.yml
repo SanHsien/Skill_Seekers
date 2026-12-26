@@ -1,0 +1,72 @@
+name: Full suite compare
+
+# Runs the whole offline test suite for origin/main and for the pushed commit on one Windows runner,
+# and fails only on tests that main does not already fail. Verify branches only: GitHub once disabled
+# Actions on this fork over usage (docs/DECISIONS.md, 2026-11-22). Decision: 2026-12-26.
+on:
+  push:
+    branches: ["verify/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-suite-compare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: full suite, new against main (windows / py3.12)
+    if: github.repository == 'SanHsien/Skill_Seekers'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
+    steps:
+      - name: Check out the new version
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: new
+          persist-credentials: false
+
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install both versions from their lock files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m pip install "uv==0.12.17"
+          foreach ($tree in "base", "new") {
+            uv sync --project $tree --locked --python 3.12 --extra mcp --extra ui
+            uv pip install --python "$tree/.venv" pytest-xdist pytest-timeout
+          }
+
+      # A failing suite is expected here; the comparison below decides.
+      - name: Run the suite for both versions
+        shell: pwsh
+        run: |
+          # main has no throwaway home of its own yet, so keep both runs off the runner profile.
+          $env:HOME = $env:USERPROFILE = (New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/home").FullName
+          foreach ($tree in "base", "new") {
+            Push-Location $tree
+            & .venv/Scripts/python.exe -m pytest tests -n 4 --dist loadfile --timeout 180 -q -o addopts="--strict-markers --tb=short" -m "not integration and not e2e and not network and not slow" --junitxml="$env:RUNNER_TEMP/$tree.xml"
+            Write-Host "$tree exit code: $LASTEXITCODE"
+            Pop-Location
+          }
+          exit 0
+
+      - name: Fail on tests that main does not fail
+        shell: pwsh
+        run: python new/tools/compare_test_results.py "$env:RUNNER_TEMP/base.xml" "$env:RUNNER_TEMP/new.xml"

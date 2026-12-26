@@ -28,11 +28,7 @@
 ## 💛 Спонсоры
 
 <!-- SPONSORS:START -->
-### Bronze Sponsors
 
-<p align="center">
-  <a href="https://fluxionai.world/register?utm_source=github&utm_medium=sponsor&utm_campaign=skillseekers"><img src="docs/assets/sponsors/fluxion-ai.png" alt="Fluxion AI" width="100"></a><br/><sub><b>Sponsor — Bronze</b></sub>
-</p>
 <!-- SPONSORS:END -->
 
 **[Стать спонсором](SPONSORSHIP.md)** · [GitHub Sponsors](https://github.com/sponsors/yusufkaraaslan)
@@ -181,7 +177,7 @@ skill-seekers package output/react --target llama-index # → TextNodes LlamaInd
 skill-seekers package output/react --target ibm-bob     # → каталог навыка IBM Bob
 ```
 
-**LLM-платформы (12):** `claude` · `gemini` · `openai` · `minimax` · `opencode` · `kimi` · `deepseek` · `qwen` · `openrouter` · `together` · `fireworks` · `markdown`
+**LLM-платформы (13):** `claude` · `gemini` · `openai` · `minimax` · `opencode` · `kimi` · `deepseek` · `qwen` · `openrouter` · `requesty` · `together` · `fireworks` · `markdown`
 **RAG и векторные БД (8):** `langchain` · `llama-index` · `haystack` · `chroma` · `faiss` · `weaviate` · `qdrant` · `pinecone`
 **Прочее (2):** `atlas` · `ibm-bob`
 

@@ -120,7 +120,7 @@ def test_llms_txt_downloader_filename_for_existing_urls_is_unchanged():
 
 
 def test_drive_root_output_keeps_its_root_anchor():
-    """F5: --output C:\ must stay C:\. Stripping it to "C:" made it drive-relative, so
+    r"""F5: --output C:\ must stay C:\. Stripping it to "C:" made it drive-relative, so
     os.path.join("C:", "SKILL.md") named a file in whatever directory C: last used."""
     from skill_seekers.cli.skill_converter import SkillConverter
 
