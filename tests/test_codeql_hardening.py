@@ -97,9 +97,9 @@ def test_user_path_accepts_the_configured_configs_dir(tmp_path, monkeypatch):
 def test_create_flags_reject_workflow_paths():
     from skill_seekers.web.runner import _create_flag_argv
 
-    assert _create_flag_argv({"workflows": ["security-focus"]})[-2:] == [
+    assert _create_flag_argv({"workflows": ["security-focus"]}, "docs")[-2:] == [
         "--enhance-workflow",
         "security-focus",
     ]
     with pytest.raises(ValueError):
-        _create_flag_argv({"workflows": ["../../etc/passwd"]})
+        _create_flag_argv({"workflows": ["../../etc/passwd"]}, "docs")

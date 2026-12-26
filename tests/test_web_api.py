@@ -37,6 +37,7 @@ def workspace(tmp_path, monkeypatch):
     # Runner subprocesses derive user site-packages from HOME; keep the real one.
     monkeypatch.setenv("PYTHONUSERBASE", site.getuserbase())
     monkeypatch.setenv("HOME", str(fake_home))
+    monkeypatch.setenv("USERPROFILE", str(fake_home))  # Path.home() on Windows
     # Claude is "detected" through its skills directory; other CLIs stay undetected.
     (fake_home / ".claude" / "skills").mkdir(parents=True)
     state = tmp_path / "ui-state"

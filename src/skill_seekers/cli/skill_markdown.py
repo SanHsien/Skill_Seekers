@@ -41,7 +41,8 @@ def frontmatter(name: str, description: str, *, extra: dict | None = None, **ver
 
     fields: dict = {
         "name": skill_slug(name),
-        "description": description[:1024],
+        # One line: source text must not be able to look like another field.
+        "description": " ".join(description.split())[:1024],
     }
     if extra:
         fields.update({k: v for k, v in extra.items() if k not in fields})

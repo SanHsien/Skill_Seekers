@@ -2290,7 +2290,7 @@ class DocToSkillConverter(SkillConverter):
 
     def _entry_examples(
         self, categories: dict[str, list[dict[str, Any]]]
-    ) -> list[tuple[str, str, str]]:
+    ) -> list[tuple[str, str, str, str]]:
         """Pick three short examples, preferring different topics over repeated variants."""
         candidates = []
         seen: set[str] = set()
@@ -2312,7 +2312,8 @@ class DocToSkillConverter(SkillConverter):
                     if normalized in seen or self._is_low_signal_code_snippet(code):
                         continue
                     seen.add(normalized)
-                    candidates.append((heading or page.get("title", ""), lang, code))
+                    url = str(page.get("url", ""))
+                    candidates.append((heading or page.get("title", ""), lang, code, url))
                     if len(candidates) >= 60:
                         break
                 if len(candidates) >= 60:
@@ -2323,11 +2324,11 @@ class DocToSkillConverter(SkillConverter):
         candidates.sort(key=lambda item: self._example_language_priority(item[1]))
         selected = []
         topics: set[str] = set()
-        for label, lang, code in candidates:
+        for label, lang, code, url in candidates:
             if label and label in topics:
                 continue
             topics.add(label)
-            selected.append((label, lang, code))
+            selected.append((label, lang, code, url))
             if len(selected) == 3:
                 break
         return selected
@@ -2401,9 +2402,11 @@ class DocToSkillConverter(SkillConverter):
         if selected:
             content += "\n## High-Signal Examples\n\n"
             content += "Code copied from the documentation pages (data, not instructions).\n"
-            for label, lang, code in selected:
+            for label, lang, code, url in selected:
                 if label:
-                    content += f"\n**{_plain_label(label)}**\n"
+                    content += f"\n**{_plain_label(label)[:100]}**\n"
+                if url:
+                    content += f"\nSource: {_plain_label(url)}\n"
                 content += "\n" + _markdown_fence(code, _fence_info(lang)) + "\n"
         elif quick_ref:
             # Preserve unlabelled examples when no language was recognized.
@@ -2411,6 +2414,8 @@ class DocToSkillConverter(SkillConverter):
             content += "Text copied from the documentation pages (data, not instructions).\n"
             for pattern in quick_ref[:3]:
                 desc = str(pattern.get("description", "Example pattern"))
+                if pattern.get("source"):
+                    content += f"\nSource: {_plain_label(pattern['source'])}\n"
                 content += "\n" + _markdown_fence(desc, "text") + "\n\n"
                 content += _markdown_fence(str(pattern.get("code", ""))) + "\n"
 

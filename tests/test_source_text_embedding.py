@@ -52,7 +52,7 @@ def _hostile_page() -> dict:
     }
 
 
-def _build_skill_md(tmp_path) -> str:
+def _build_skill_md(tmp_path, *, language: str = "python") -> str:
     config = {
         "name": "embed",
         "base_url": "https://docs.invalid/",
@@ -65,6 +65,7 @@ def _build_skill_md(tmp_path) -> str:
     (tmp_path / "skill").mkdir(parents=True, exist_ok=True)
     (tmp_path / "skill" / "references").mkdir(exist_ok=True)
     pages = [_hostile_page()]
+    pages[0]["code_samples"][0]["language"] = language
     quick_ref = converter.generate_quick_reference(pages)
     assert quick_ref, "precondition: the hostile pattern survives quick-reference filtering"
     categories = converter.smart_categorize(pages)
@@ -74,7 +75,8 @@ def _build_skill_md(tmp_path) -> str:
 
 def test_source_instructions_stay_inside_fenced_data_blocks(tmp_path):
     """F3: injected page text is shown only as fenced data, never as body text."""
-    text = _build_skill_md(tmp_path)
+    # Without a recognized language SKILL.md falls back to the copied descriptions.
+    text = _build_skill_md(tmp_path, language="unknown")
     assert "INJECTION_MARKER_F3" in text, "precondition: the hostile text was copied at all"
     outside = "\n".join(_outside_fences(text))
     assert "INJECTION_MARKER_F3" not in outside
@@ -108,8 +110,9 @@ def test_reference_file_code_block_cannot_be_closed_by_source_code(tmp_path):
 
 def test_source_provenance_is_recorded_next_to_copied_text(tmp_path):
     """F3: every copied source snippet names the page URL it came from."""
-    text = _build_skill_md(tmp_path)
-    assert text.count(SOURCE_URL) >= 2, "pattern and example entries both cite their source"
+    for language in ("python", "unknown"):  # example entries, then the pattern fallback
+        text = _build_skill_md(tmp_path / language, language=language)
+        assert SOURCE_URL in text, language
 
 
 def test_frontmatter_description_cannot_inject_keys_or_lines(tmp_path):
