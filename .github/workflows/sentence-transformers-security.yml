@@ -7,13 +7,6 @@ name: sentence-transformers security
 # "2026-11-22: GitHub suspended Actions on this fork".
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "pyproject.toml"
-      - "uv.lock"
-      - "tools/tests/test_sentence_transformers_security.py"
-      - ".github/workflows/sentence-transformers-security.yml"
   pull_request:
     branches: [main]
     paths:

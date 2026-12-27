@@ -6,17 +6,6 @@ name: Fork product tests
 # Scope and exclusions: tools/fork_product_tests.txt and docs/DECISIONS.md.
 
 on:
-  push:
-    branches: [main]
-    # Not a required check: skip runs where every changed file is Markdown
-    # outside src/ and tests/ (tests read golden .md files under tests/).
-    # Later patterns win. See docs/DECISIONS.md "2026-11-22: GitHub suspended
-    # Actions on this fork".
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "src/**"
-      - "tests/**"
   pull_request:
     branches: [main]
     # Not a required check: skip runs where every changed file is Markdown

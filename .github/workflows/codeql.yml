@@ -1,20 +1,8 @@
 name: CodeQL
 
 on:
-  push:
-    branches: ["main"]
-    # Pushes that change no Python source are skipped (CodeQL only scans
-    # Python here). pull_request stays unfiltered: "Python security scan" is a
-    # required check. The weekly schedule still scans everything with the
-    # latest queries. See docs/DECISIONS.md "2026-11-22: GitHub suspended
-    # Actions on this fork".
-    paths:
-      - "**/*.py"
-      - ".github/workflows/codeql.yml"
   pull_request:
     branches: ["main"]
-  schedule:
-    - cron: "41 4 * * 1"
   workflow_dispatch:
 
 permissions:
