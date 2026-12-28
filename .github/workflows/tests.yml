@@ -1,10 +1,9 @@
 name: Tests
 
+# Fork patch (docs/DECISIONS.md 2026-12-28): every job below is guarded to upstream, so pushes and
+# pull requests on this fork only produced skipped runs.
 on:
-  push:
-    branches: [ main, development ]
-  pull_request:
-    branches: [ main, development ]
+  workflow_dispatch:
 
 jobs:
   frontend:

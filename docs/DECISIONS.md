@@ -643,3 +643,20 @@ dev_check.ps1 / ci.yml
 - **#541（採用，上游未合併）**：Jupyter 筆記中程式碼區塊裡的 `# 註解` 會被當成標題。改成先辨認程式碼區塊。
 
 **重審條件**：上游合併時，以上游版本為準。
+
+## 2026-12-28：GitHub 第二次停用本 fork 的 Actions；推送不再觸發
+
+**背景**：近 14 天 88 次執行，其中 55 次由推送引起。12-27 的 `5bfe570` 先移掉 6 支 workflow 的推送與排程觸發，但連安全掃描的每週排程也拿掉，`tests.yml` 仍會被推送觸發，`test_workflow_is_scheduled_and_fails_on_unreviewed_commits` 也因此失敗。
+
+**決定**：
+
+1. **推送到 main 不觸發任何 workflow**。PR 與手動照舊，必要檢查名稱不變。
+2. **`tests.yml` 只留手動**：每個 job 都限定上游執行，在本 fork 只會產生「略過」。
+3. **排程**：CodeQL 恢復每週一次，用最新規則掃描；`Dependency freshness` 恢復每月；`Upstream check` 改每月，平時由艦隊的巡檢看上游。
+4. **Dependabot 改每月**，每個生態系最多 2 個 PR；安全更新不受排程影響，仍即時。
+5. **`full-suite-compare.yml` 不動**：只有推 `verify/**` 分支才跑，不是用量來源。
+
+**代價**：直接推 main 後沒有自動測試。改到程式、相依或 workflow 時，整批推完後手動跑一次：
+`gh workflow run ci.yml --repo SanHsien/Skill_Seekers --ref main`，產品程式再加 `fork-product-tests.yml`。
+
+**還原**：把 `5bfe570` 移除的 `push` 區塊加回各檔。

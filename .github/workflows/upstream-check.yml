@@ -1,6 +1,9 @@
 name: Upstream check
 
 on:
+  # Fork patch (docs/DECISIONS.md 2026-12-28): the schedule stays, pushes do not trigger it.
+  schedule:
+    - cron: "0 3 8 * *"
   workflow_dispatch:
 
 permissions:

@@ -82,6 +82,23 @@ def test_upstream_tests_workflow_is_left_to_upstream() -> None:
     assert "SanHsien" not in text
 
 
+def test_direct_pushes_to_main_do_not_start_workflows() -> None:
+    """GitHub suspended Actions on this fork twice for usage; see docs/DECISIONS.md 2026-12-28."""
+    for path in sorted((ROOT / ".github" / "workflows").glob("*.yml")):
+        text = path.read_text(encoding="utf-8")
+        triggers = re.search(r"^on:\n((?:[ #].*\n|\n)+)", text, re.MULTILINE)
+        assert triggers, path.name
+        push = re.search(r"^  push:\n((?:    .*\n)*)", triggers.group(1), re.MULTILINE)
+        if push:
+            assert path.name == "full-suite-compare.yml", path.name
+            assert "verify/**" in push.group(1) and "main" not in push.group(1)
+
+
+def test_the_required_security_scan_still_runs_every_week() -> None:
+    text = (ROOT / ".github" / "workflows" / "codeql.yml").read_text(encoding="utf-8")
+    assert re.search(r'^    - cron: "\d+ \d+ \* \* \d"$', text, re.MULTILINE)
+
+
 def test_workflow_list_reader_trims_and_skips_comments_like_the_python_reader() -> None:
     text = WORKFLOW.read_text(encoding="utf-8")
     reader = next(line for line in text.splitlines() if "Get-Content tools/fork_product_tests.txt" in line)

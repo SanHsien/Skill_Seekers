@@ -17,6 +17,7 @@
 - **改動不漫遊專案目錄外**：嚴禁讀寫使用者個人目錄或外部專案。
 - **無敏感資料**：API 金鑰、Token、私鑰與個人個資嚴禁進代碼、指令列或提交；測試檔案、使用者專有文件與 `.env` 一律不可提交。
 - **回報前必須實證**：回報「完成 / 修好 / 測試通過」之前，必須實際在 Windows 原生環境執行 `pwsh -NoProfile -File tools\dev_check.ps1` 並回貼完整輸出。不要把此門禁改成完整產品依賴安裝。
+- **推送後要手動跑檢查**：推 main 不會觸發 CI（GitHub 因用量停用過兩次）。改到程式、相依或 workflow，整批推完後跑一次 `gh workflow run ci.yml --repo SanHsien/Skill_Seekers --ref main`。理由見 `docs/DECISIONS.md` 2026-12-28。
 - **不虛假過關**：嚴禁註解掉測試、盲目捕獲例外（`except Exception: pass`）或偽造假資料。
 - **回覆語系**：回覆一律使用繁體中文；術語與程式碼保持英文原文。先講結論再講細節，直接交付可驗證結果。
 
