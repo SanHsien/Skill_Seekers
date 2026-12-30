@@ -660,3 +660,9 @@ dev_check.ps1 / ci.yml
 `gh workflow run ci.yml --repo SanHsien/Skill_Seekers --ref main`，產品程式再加 `fork-product-tests.yml`。
 
 **還原**：把 `5bfe570` 移除的 `push` 區塊加回各檔。
+
+## 2026-12-31：`ui/` 的 `minimatch` 升到 11.0.25（#551）
+
+`minimatch` 11.0.0～11.0.24 編譯特製的比對樣式時會耗盡 CPU（GHSA-p9q2-3w37-w9wr，中），只在開發時的 lint 工具用到。`overrides` 由 11.0.12 改為 11.0.25，`@isaacs/nonrecursive-glob-match` 由 1.1.0 改為 1.1.13（11.0.25 接受的最低版本）。
+
+驗證：`npm ci`、`npm run lint`、`npm run build` 通過。Playwright 測試需要瀏覽器與後端，沒有跑。移除條件不變：`typescript-eslint` 自己要求 11.0.25 以上。
