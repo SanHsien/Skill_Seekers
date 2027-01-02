@@ -110,3 +110,8 @@ gh repo set-default --view
 - 先紅後綠：`python -m pytest -c tools/pytest.ini tools/tests/test_dependency_freshness.py -o addopts='' -q --tb=no`，修正前 exit code 1（28 failed, 14 passed），修正後 exit code 0（42 passed）。
 - Windows 完整維護門禁：`pwsh -NoProfile -File tools\dev_check.ps1`，exit code 0，結尾 `WINDOWS DEV CHECK GREEN`。
 - 已刪除 `docs/fork/ROADMAP.md` 對應完成列；沒有改動產品程式、依賴宣告或其他待辦。
+
+## 2027-01-02 Windows 相依套件覆核
+
+- `7ce2960495` 修補 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。比對 npm 發布的套件與 SHA-512，確認 `ui/package-lock.json` 只有 `js-yaml` 從 4.3.2 改為 4.3.3。
+- 以 npm ci 安裝後建置 UI，確認 @eslint/eslintrc 解析到 4.3.3 並可讀取 YAML。Windows 開發檢查通過，106 項測試通過，1 項因缺少選用的 sentence_transformers 略過。16 份文件連結有效。
