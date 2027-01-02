@@ -6,6 +6,8 @@
 ## 現況
 本 fork 將文件、程式庫與 PDF 轉為技能及知識庫，維持 Windows 的本線差異，Python 最低版本跟隨上游（[FORK](../../FORK.md)、[裁決](../DECISIONS.md)）。2026-10-29 `gh` 查詢顯示 CI、CodeQL 成功，Code scanning 為 0，仍有 chromadb 告警 4 筆且目前無修補版；風險與重看條件見既有裁決，不能因掃描成功稱為全數安全（2026-10-29 `gh` 查詢；docs/DECISIONS.md「2026-10-28」）。上游預設分支雖為 development（日常協作與 PR 目標），本線維護政策已確認維持追蹤 main（穩定發布線）；development 領先之 3.11.0.dev0 開版 commits 已審查，分支政策與評估依據載於 [上游維護](../UPSTREAM.md)（2026-10-30 審查；tools/upstream_baseline.json）。
 
+2027-01-02，介面開發工具將 `js-yaml` 從 4.3.2 修補至 4.3.3，處理 [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j)。僅更新 `ui/package-lock.json` 中這一項套件，保留原本的相容範圍。
+
 ## 近期：可以直接動手
 | 項目 | 為什麼 | 驗收方式 | 建議執行者 | 證據 |
 | --- | --- | --- | --- | --- |
